@@ -1,0 +1,5 @@
+Cosine similarity compares the direction of two vectors.
+Machine learning models can represent documents as vectors.
+The ocean is home to many marine animals.
+Search engines rank documents that match a query.
+TF-IDF gives more weight to distinctive words in documents.
