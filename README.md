@@ -1,6 +1,6 @@
 # Similarity Search
 
-A small Python library and command-line tool for ranking text documents using TF-IDF and cosine similarity. It has no runtime dependencies.
+A small Python library and command-line tool for ranking text documents using TF-IDF, embeddings, and cosine similarity. The basic TF-IDF search has no runtime dependencies; semantic search is optional.
 
 ## Setup
 
@@ -47,6 +47,27 @@ cosine(a, b) = (a . b) / (||a|| * ||b||)
 For text, words are case-folded and tokenized using Unicode word characters. Term frequency is the number of occurrences in a document; inverse document frequency is `log((1 + document_count) / (1 + document_frequency)) + 1`. The query is weighted using the same vocabulary and IDF as the documents, then ranked by cosine similarity.
 
 This is lexical search, not semantic embedding search: it matches shared words rather than their meaning. The index stores dense vectors in memory, so it is best suited to small document collections.
+
+## Semantic search
+
+Install the optional embedding model dependencies and run the comparison:
+
+```sh
+python -m pip install -e '.[semantic]'
+python examples/semantic_search.py
+```
+
+The first run downloads the `sentence-transformers/all-MiniLM-L6-v2` model and requires internet access. This model is optimized for English. The example compares TF-IDF with semantic search for a query whose words differ from a relevant document. Results depend on the embedding model; they are not guaranteed to capture every relationship.
+
+`SemanticSearchIndex` encodes documents once, encodes each query, and ranks all documents by cosine similarity. It returns up to `limit` results, including zero or negative scores, so an application can apply its own relevance threshold. Like the TF-IDF index, this exact search is intended for small collections.
+
+```python
+from similarity_search.semantic import SemanticSearchIndex
+
+index = SemanticSearchIndex(["A mechanic repairs an automobile.", "A chef cooks dinner."])
+for result in index.search("car repair", limit=2):
+    print(result.score, result.text)
+```
 
 ## Tests
 
