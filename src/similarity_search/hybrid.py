@@ -7,12 +7,12 @@ from .semantic import SemanticSearchIndex
 class HybridSearchIndex:
     """Fuse the rankings of TF-IDF and semantic search over the same documents."""
 
-    def __init__(self, documents, model=None, *, candidate_limit=50, rank_constant=60):
+    def __init__(self, documents, model=None, *, candidate_limit=50, rank_constant=60, semantic_index=None):
         if candidate_limit < 1 or rank_constant < 0:
             raise ValueError("candidate_limit must be positive and rank_constant must be nonnegative")
         documents = list(documents)
         self.lexical = SearchIndex(documents)
-        self.semantic = SemanticSearchIndex(documents, model)
+        self.semantic = semantic_index if semantic_index is not None else SemanticSearchIndex(documents, model)
         self.candidate_limit = candidate_limit
         self.rank_constant = rank_constant
 

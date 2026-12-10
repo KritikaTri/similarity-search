@@ -113,6 +113,19 @@ python examples/rerank_search.py
 
 The example combines hybrid retrieval with `cross-encoder/ms-marco-MiniLM-L-6-v2`. The first run downloads this additional English-language model. `candidate_limit` controls how many documents are considered before reranking; a relevant document omitted during retrieval cannot be recovered by the reranker.
 
+## Combined search project
+
+Run the end-to-end workflow on a UTF-8 file with one document per line:
+
+```sh
+python -m pip install -e '.[vector-db]'
+python examples/full_search.py examples/documents.txt "document search" --top-k 3
+```
+
+The pipeline embeds and stores documents in local Chroma (which uses HNSW), retrieves semantic candidates, combines them with TF-IDF candidates using RRF, then reranks them with a cross-encoder. `--database` selects the persistent directory; the default is `.similarity-db`. Different document lists are isolated by a content hash, and documents are re-embedded on each run. Use the same embedding model for an existing collection. Both models download on first use.
+
+`HybridSearchIndex` can accept a `semantic_index` backend whose `search` returns `SearchResult` objects with indices corresponding to the same input documents. This is how the combined pipeline connects Chroma to hybrid search.
+
 ## Tests
 
 ```sh

@@ -8,6 +8,7 @@ from similarity_search.semantic import SemanticSearchIndex
 from similarity_search.ann import ANNSearchIndex
 from similarity_search.hybrid import HybridSearchIndex
 from similarity_search.rerank import RerankedSearch
+from similarity_search.pipeline import SearchPipeline
 from similarity_search.vector_store import VectorStore
 
 
@@ -202,6 +203,22 @@ class RerankedSearchTests(unittest.TestCase):
         self.assertEqual(RerankedSearch(Index([]), Model()).search("query"), [])
         with self.assertRaises(ValueError):
             RerankedSearch(Index([SearchResult(0, "text", 0.5)]), Model()).search("query")
+
+
+@unittest.skipUnless(importlib.util.find_spec("chromadb"), "chromadb is not installed")
+class SearchPipelineTests(unittest.TestCase):
+    def test_persistent_hybrid_reranking_and_dataset_isolation(self):
+        class Reranker:
+            def predict(self, pairs):
+                return [2.0 if document == "automobile" else 0.0 for query, document in pairs]
+
+        with tempfile.TemporaryDirectory() as path:
+            first = SearchPipeline(["car", "automobile"], path, ExampleEmbeddingModel(), Reranker())
+            self.assertEqual(first.search("car", limit=1)[0].text, "automobile")
+            second = SearchPipeline(["ocean"], path, ExampleEmbeddingModel(), Reranker())
+            self.assertEqual([result.text for result in second.search("car")], ["ocean"])
+            reopened = SearchPipeline(["car", "automobile"], path, ExampleEmbeddingModel(), Reranker())
+            self.assertEqual(reopened.search("car", limit=1)[0].text, "automobile")
 
 
 if __name__ == "__main__":
