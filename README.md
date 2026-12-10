@@ -102,6 +102,17 @@ python examples/hybrid_search.py
 
 `HybridSearchIndex` retrieves up to `candidate_limit` candidates from each method, or more when `limit` is larger. Its scores are RRF scores, not cosine similarities. Semantic search returns closest documents even when their relevance is low, so callers may still need a relevance threshold or a reranking step.
 
+## Reranking
+
+`RerankedSearch` takes an existing search index, retrieves candidates, and scores each query-document pair with a cross-encoder. This can improve relevance at additional inference cost. Scores are model outputs, not cosine similarities or guaranteed probabilities.
+
+```sh
+python -m pip install -e '.[semantic]'
+python examples/rerank_search.py
+```
+
+The example combines hybrid retrieval with `cross-encoder/ms-marco-MiniLM-L-6-v2`. The first run downloads this additional English-language model. `candidate_limit` controls how many documents are considered before reranking; a relevant document omitted during retrieval cannot be recovered by the reranker.
+
 ## Tests
 
 ```sh
