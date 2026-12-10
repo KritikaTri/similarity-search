@@ -2,6 +2,60 @@
 
 A small Python library and command-line tool for ranking text documents using TF-IDF, embeddings, and cosine similarity. The basic TF-IDF search has no runtime dependencies; semantic search is optional.
 
+## Project Map
+
+| Topic | Implementation | Example | Tests |
+| --- | --- | --- | --- |
+| Cosine similarity and TF-IDF | [Core search](src/similarity_search/__init__.py) | [CLI](src/similarity_search/__main__.py) | [Core tests](tests/test_similarity_search.py) |
+| Semantic search | [Semantic index](src/similarity_search/semantic.py) | [Semantic example](examples/semantic_search.py) | [Semantic tests](tests/test_semantic.py) |
+| Approximate search | [HNSW index](src/similarity_search/ann.py) | [ANN example](examples/ann_search.py) | [ANN tests](tests/test_ann.py) |
+| Vector database | [Chroma store](src/similarity_search/vector_store.py) | [Store example](examples/vector_store.py) | [Store tests](tests/test_vector_store.py) |
+| Hybrid search | [Hybrid index](src/similarity_search/hybrid.py) | [Hybrid example](examples/hybrid_search.py) | [Hybrid tests](tests/test_hybrid.py) |
+| Reranking | [Reranker](src/similarity_search/rerank.py) | [Reranking example](examples/rerank_search.py) | [Reranking tests](tests/test_rerank.py) |
+| Combined workflow | [Pipeline](src/similarity_search/pipeline.py) | [Full search example](examples/full_search.py) | [Pipeline tests](tests/test_pipeline.py) |
+
+## Architecture
+
+```mermaid
+%%{init: {"theme": "dark", "themeVariables": {"fontFamily": "Trebuchet MS", "fontSize": "15px"}}}%%
+flowchart LR
+    User([User]) -->|query| CLI
+    File[(Text documents)] -->|one document per line| CLI
+
+    subgraph Project[Similarity Search]
+        direction TB
+        CLI["Command-line interface<br/>full_search.py"]
+
+        subgraph Pipeline[Combined search pipeline]
+            direction LR
+            Lexical["TF-IDF index<br/>keyword search"]
+            Embeddings["Sentence Transformer<br/>document and query embeddings"]
+            Chroma[("Chroma<br/>persistent vector database<br/>HNSW + cosine distance")]
+            Fusion["Hybrid search<br/>reciprocal rank fusion"]
+            Rerank["Cross-encoder<br/>reranking"]
+
+            Lexical -->|keyword candidates| Fusion
+            Embeddings -->|vectors| Chroma
+            Chroma -->|semantic candidates| Fusion
+            Fusion -->|combined candidates| Rerank
+        end
+
+        CLI -->|documents and query| Lexical
+        CLI -->|documents and query| Embeddings
+        CLI -->|query| Rerank
+
+        subgraph Separate[Standalone examples]
+            direction LR
+            Exact["Exact semantic search<br/>cosine similarity"]
+            ANN["Approximate search<br/>hnswlib / HNSW"]
+        end
+    end
+
+    Rerank -->|ranked results| Results([Search results])
+```
+
+The diagram shows the combined workflow. Exact semantic search and the `hnswlib` ANN index are also available as separate examples; the combined pipeline uses Chroma's vector index instead.
+
 ## Setup
 
 Requires Python 3.10 or later.
@@ -131,3 +185,5 @@ The pipeline embeds and stores documents in local Chroma (which uses HNSW), retr
 ```sh
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
+
+Run an individual topic with `PYTHONPATH=src python -m unittest tests.test_semantic -v`. ANN and Chroma tests are skipped unless their optional dependencies are installed.
