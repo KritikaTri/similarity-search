@@ -12,6 +12,7 @@ requires-python = ">=3.10"
 [project.optional-dependencies]
 semantic = ["sentence-transformers>=3"]
 ann = ["sentence-transformers>=3", "hnswlib>=0.8"]
+vector-db = ["sentence-transformers>=3", "chromadb>=1.0"]
 
 [project.scripts]
 similarity-search = "similarity_search.__main__:main"

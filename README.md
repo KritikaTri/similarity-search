@@ -80,6 +80,17 @@ python examples/ann_search.py
 
 `ANNSearchIndex` uses `hnswlib` with cosine distance and returns similarity scores (`1 - distance`). Its `ef_search` parameter controls the search effort: higher values generally improve recall at the cost of query time. Results are approximate and may differ from exact search. The index rejects zero or nonfinite embeddings.
 
+## Persistent vector database
+
+Chroma persists document embeddings, text, and metadata on disk and supports metadata filters. Run the example (which uses a temporary database):
+
+```sh
+python -m pip install -e '.[vector-db]'
+python examples/vector_store.py
+```
+
+Pass a persistent directory, an embedding model, and optionally a collection name to `VectorStore`. `upsert(ids, documents, metadatas)` inserts or replaces documents; `search(query, limit, where)` returns IDs, text, cosine similarity, and metadata. Use the same embedding model for all writes and queries to a collection; the store does not track model versions. See the [Chroma filter documentation](https://docs.trychroma.com/docs/querying-collections/metadata-filtering) for filter syntax.
+
 ## Tests
 
 ```sh
