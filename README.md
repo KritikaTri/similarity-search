@@ -69,6 +69,17 @@ for result in index.search("car repair", limit=2):
     print(result.score, result.text)
 ```
 
+## Approximate nearest neighbors
+
+HNSW uses a graph to find approximate nearest neighbors without comparing every document. It trades some recall for speed on larger collections; the tiny example below is for understanding the API, not benchmarking speed.
+
+```sh
+python -m pip install -e '.[ann]'
+python examples/ann_search.py
+```
+
+`ANNSearchIndex` uses `hnswlib` with cosine distance and returns similarity scores (`1 - distance`). Its `ef_search` parameter controls the search effort: higher values generally improve recall at the cost of query time. Results are approximate and may differ from exact search. The index rejects zero or nonfinite embeddings.
+
 ## Tests
 
 ```sh
