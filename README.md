@@ -91,6 +91,17 @@ python examples/vector_store.py
 
 Pass a persistent directory, an embedding model, and optionally a collection name to `VectorStore`. `upsert(ids, documents, metadatas)` inserts or replaces documents; `search(query, limit, where)` returns IDs, text, cosine similarity, and metadata. Use the same embedding model for all writes and queries to a collection; the store does not track model versions. See the [Chroma filter documentation](https://docs.trychroma.com/docs/querying-collections/metadata-filtering) for filter syntax.
 
+## Hybrid search
+
+Hybrid search combines TF-IDF keyword matches with semantic results using reciprocal rank fusion (RRF). A document receives `1 / (rank_constant + rank)` from each ranking in which it appears; higher fused scores rank first. This avoids comparing the two methods' incompatible raw scores.
+
+```sh
+python -m pip install -e '.[semantic]'
+python examples/hybrid_search.py
+```
+
+`HybridSearchIndex` retrieves up to `candidate_limit` candidates from each method, or more when `limit` is larger. Its scores are RRF scores, not cosine similarities. Semantic search returns closest documents even when their relevance is low, so callers may still need a relevance threshold or a reranking step.
+
 ## Tests
 
 ```sh
