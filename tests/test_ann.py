@@ -24,6 +24,13 @@ class ANNSearchTests(unittest.TestCase):
             index.search("car", limit=0)
         with self.assertRaises(ValueError):
             ANNSearchIndex(["ocean"], model, ef_search=0)
+        with self.assertRaises(ValueError):
+            ANNSearchIndex(["ocean"], model, max_connections=1)
+
+    def test_configurable_hnsw_connections(self):
+        index = ANNSearchIndex(["ocean", "automobile"], ExampleEmbeddingModel(), max_connections=8)
+        self.assertEqual(index._index.M, 8)
+        self.assertEqual(index.search("car", limit=1)[0].text, "automobile")
 
     def test_rejects_zero_and_nonfinite_embeddings(self):
         class InvalidModel:

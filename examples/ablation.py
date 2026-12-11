@@ -43,7 +43,71 @@ def evaluate(index, queries, document_ids, k, repeats):
             for ranking, relevant in zip(rankings, relevant_by_query)
         ),
         "latency_ms": statistics.fmean(query_latencies) * 1000,
+        "rankings": rankings,
     }
+
+
+def exact_neighbor_recall(approximate_rankings, exact_rankings):
+    """Average per-query overlap with the exact top-k neighbor set."""
+    if not exact_rankings or len(approximate_rankings) != len(exact_rankings):
+        raise ValueError("provide matching nonempty lists of query rankings")
+    if any(not ranking for ranking in exact_rankings):
+        raise ValueError("exact neighbor rankings must not be empty")
+    return statistics.fmean(
+        len(set(approximate) & set(exact)) / len(set(exact))
+        for approximate, exact in zip(approximate_rankings, exact_rankings)
+    )
+
+
+def run_experiments(texts, document_ids, queries, k, repeats):
+    model_names = [
+        "sentence-transformers/all-MiniLM-L6-v2",
+        "sentence-transformers/paraphrase-MiniLM-L3-v2",
+    ]
+    print(f"Dataset: {len(texts)} documents, {len(queries)} queries; k={k}; repeats={repeats}")
+    print("Query latencies include encoding; model loading and index construction are excluded.")
+    print("Exact-neighbor recall is top-k set overlap with exhaustive cosine search, not labeled recall.")
+
+    for model_name in model_names:
+        print(f"\n## Bi-encoder: {model_name}", flush=True)
+        model = SentenceTransformer(model_name)
+        exact_index = SemanticSearchIndex(texts, model)
+        exact_scores = evaluate(exact_index, queries, document_ids, k, repeats)
+        print("| Method | MRR@k | Labeled recall@k | nDCG@k | Latency (ms/query) |")
+        print("| --- | ---: | ---: | ---: | ---: |")
+        print(
+            f"| Exact semantic | {exact_scores['mrr']:.3f} | {exact_scores['recall']:.3f} "
+            f"| {exact_scores['ndcg']:.3f} | {exact_scores['latency_ms']:.2f} |"
+        )
+
+        if model_name == model_names[0]:
+            print("\n### HNSW parameter sweep")
+            print("| M | ef_search | Exact-neighbor recall@k | Labeled recall@k | MRR@k | Latency (ms/query) |")
+            print("| ---: | ---: | ---: | ---: | ---: | ---: |")
+            for max_connections in (4, 8, 16):
+                for ef_search in (5, 10, 50):
+                    index = ANNSearchIndex(
+                        texts, model, ef_search=ef_search, max_connections=max_connections,
+                    )
+                    scores = evaluate(index, queries, document_ids, k, repeats)
+                    neighbor_recall = exact_neighbor_recall(scores["rankings"], exact_scores["rankings"])
+                    print(
+                        f"| {max_connections} | {ef_search} | {neighbor_recall:.3f} "
+                        f"| {scores['recall']:.3f} | {scores['mrr']:.3f} | {scores['latency_ms']:.2f} |",
+                        flush=True,
+                    )
+
+            print("\n### Hybrid RRF parameter sweep")
+            print("| rank_constant | MRR@k | Labeled recall@k | nDCG@k | Latency (ms/query) |")
+            print("| ---: | ---: | ---: | ---: | ---: |")
+            for rank_constant in (0, 10, 30, 60, 100):
+                hybrid = HybridSearchIndex(texts, semantic_index=exact_index, rank_constant=rank_constant)
+                scores = evaluate(hybrid, queries, document_ids, k, repeats)
+                print(
+                    f"| {rank_constant} | {scores['mrr']:.3f} | {scores['recall']:.3f} "
+                    f"| {scores['ndcg']:.3f} | {scores['latency_ms']:.2f} |",
+                    flush=True,
+                )
 
 
 def main():
@@ -51,6 +115,7 @@ def main():
     parser.add_argument("--dataset", type=Path, default=Path("evaluation/search_dataset.json"))
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--experiments", action="store_true", help="run HNSW, RRF, and bi-encoder sweeps")
     args = parser.parse_args()
     if args.k < 1 or args.repeats < 1:
         parser.error("--k and --repeats must be positive integers")
@@ -60,6 +125,10 @@ def main():
     queries = dataset["queries"]
     texts = [document["text"] for document in documents]
     document_ids = [document["id"] for document in documents]
+
+    if args.experiments:
+        run_experiments(texts, document_ids, queries, args.k, args.repeats)
+        return
 
     embedding_model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
     reranker_model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")

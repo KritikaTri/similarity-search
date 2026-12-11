@@ -7,9 +7,11 @@ from .semantic import SemanticSearchIndex
 class ANNSearchIndex:
     """Index sentence embeddings with hnswlib for approximate cosine search."""
 
-    def __init__(self, documents, model=None, *, ef_search=50):
+    def __init__(self, documents, model=None, *, ef_search=50, max_connections=16):
         if ef_search < 1:
             raise ValueError("ef_search must be at least 1")
+        if isinstance(max_connections, bool) or not isinstance(max_connections, int) or max_connections < 2:
+            raise ValueError("max_connections must be an integer of at least 2")
         try:
             import hnswlib
             import numpy as np
@@ -29,7 +31,10 @@ class ANNSearchIndex:
                 raise ValueError("document embeddings must not be zero vectors")
             self._dimension = vectors.shape[1]
             self._index = hnswlib.Index(space="cosine", dim=self._dimension)
-            self._index.init_index(max_elements=len(self.documents), ef_construction=200, M=16, random_seed=42)
+            self._index.init_index(
+                max_elements=len(self.documents), ef_construction=200,
+                M=max_connections, random_seed=42,
+            )
             self._index.add_items(vectors, np.arange(len(self.documents)))
             self._index.set_ef(ef_search)
 
