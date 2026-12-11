@@ -34,6 +34,15 @@ class VectorStore:
         embeddings = self.model.encode(documents)
         self.collection.upsert(ids=ids, documents=documents, embeddings=embeddings, metadatas=metadatas)
 
+    def get_metadata(self, where):
+        result = self.collection.get(where=where, include=["metadatas"])
+        return dict(zip(result["ids"], result["metadatas"]))
+
+    def delete(self, ids):
+        ids = list(ids)
+        if ids:
+            self.collection.delete(ids=ids)
+
     def search(self, query, limit=5, where=None):
         if limit < 1:
             raise ValueError("limit must be at least 1")
