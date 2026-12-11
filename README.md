@@ -1,6 +1,6 @@
-# Similarity Search
+# Python search system featuring cosine similarity, semantic retrieval, HNSW, hybrid ranking and reranking.
 
-A small Python library and command-line tool for ranking text documents using TF-IDF, embeddings, and cosine similarity. The basic TF-IDF search has no runtime dependencies; semantic search is optional.
+This is a learning project in Python on similarity-search systems. It implements cosine similarity, TF-IDF, semantic embeddings, HNSW approximate search, Chroma vector storage, hybrid retrieval, and cross-encoder reranking. It includes a combined search pipeline, modular architecture, and automated tests.
 
 ## Project Map
 
@@ -56,7 +56,7 @@ flowchart LR
 
 The diagram shows the combined workflow. Exact semantic search and the `hnswlib` ANN index are also available as separate examples; the combined pipeline uses Chroma's vector index instead.
 
-## Setup
+## To Setup on your device 
 
 Requires Python 3.10 or later.
 
@@ -65,8 +65,6 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 ```
-
-## Search documents
 
 Provide a UTF-8 file with one document per line and a query:
 
@@ -179,11 +177,3 @@ python examples/full_search.py examples/documents.txt "document search" --top-k 
 The pipeline embeds and stores documents in local Chroma (which uses HNSW), retrieves semantic candidates, combines them with TF-IDF candidates using RRF, then reranks them with a cross-encoder. `--database` selects the persistent directory; the default is `.similarity-db`. Different document lists are isolated by a content hash, and documents are re-embedded on each run. Use the same embedding model for an existing collection. Both models download on first use.
 
 `HybridSearchIndex` can accept a `semantic_index` backend whose `search` returns `SearchResult` objects with indices corresponding to the same input documents. This is how the combined pipeline connects Chroma to hybrid search.
-
-## Tests
-
-```sh
-PYTHONPATH=src python -m unittest discover -s tests -v
-```
-
-Run an individual topic with `PYTHONPATH=src python -m unittest tests.test_semantic -v`. ANN and Chroma tests are skipped unless their optional dependencies are installed.
