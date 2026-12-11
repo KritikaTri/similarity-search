@@ -4,7 +4,7 @@ This is a learning project in Python on similarity-search systems. It implements
 
 ## Project Map
 
-| Topic | Implementation | Example | Tests |
+| Topic | Code Implementation | Example case | Tests |
 | --- | --- | --- | --- |
 | Cosine similarity and TF-IDF | [Core search](src/similarity_search/__init__.py) | [CLI](src/similarity_search/__main__.py) | [Core tests](tests/test_similarity_search.py) |
 | Semantic search | [Semantic index](src/similarity_search/semantic.py) | [Semantic example](examples/semantic_search.py) | [Semantic tests](tests/test_semantic.py) |
