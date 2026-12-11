@@ -54,8 +54,6 @@ flowchart LR
     Rerank -->|ranked results| Results([Search results])
 ```
 
-The diagram shows the combined workflow. Exact semantic search and the `hnswlib` ANN index are also available as separate examples; the combined pipeline uses Chroma's vector index instead.
-
 ## To Setup on your device 
 
 Requires Python 3.10 or later.
@@ -72,7 +70,7 @@ Provide a UTF-8 file with one document per line and a query:
 similarity-search examples/documents.txt "document search" --top-k 3
 ```
 
-Each result displays its similarity score, one-based line number, and text. Documents with no matching terms are omitted. An empty query or a query with no known terms returns no matches.
+Each result displays its similarity score, one-based line number, and text. Documents with no matching terms are omitted.
 
 ## Python API
 
@@ -88,7 +86,7 @@ for result in index.search("apple", limit=2):
 
 `SearchResult.index` is zero-based. Ties are returned in their original document order. Vectors must have equal dimensions and finite values; the similarity of a zero vector is defined as zero.
 
-## How it works
+## Topics we touched in this project
 
 Cosine similarity is the dot product divided by the product of the vector lengths:
 
@@ -121,7 +119,7 @@ for result in index.search("car repair", limit=2):
     print(result.score, result.text)
 ```
 
-## Approximate nearest neighbors
+## Approximate nearest neighbors ANN
 
 HNSW uses a graph to find approximate nearest neighbors without comparing every document. It trades some recall for speed on larger collections; the tiny example below is for understanding the API, not benchmarking speed.
 
