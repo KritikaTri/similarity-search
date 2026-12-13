@@ -1,3 +1,4 @@
+from collections import Counter
 import math
 import unittest
 
@@ -13,6 +14,17 @@ class CosineSimilarityTests(unittest.TestCase):
     def test_zero_and_empty_vectors(self):
         self.assertEqual(cosine_similarity([0, 0], [1, 1]), 0.0)
         self.assertEqual(cosine_similarity([], []), 0.0)
+        self.assertEqual(cosine_similarity({}, {"apple": 1.0}), 0.0)
+
+    def test_sparse_vectors_use_shared_dimensions(self):
+        self.assertAlmostEqual(
+            cosine_similarity({"apple": 3.0, "pear": 4.0}, {"pear": 5.0, "plum": 12.0}),
+            4 / 13,
+        )
+
+    def test_dense_and_sparse_vectors_cannot_be_mixed(self):
+        with self.assertRaises(ValueError):
+            cosine_similarity([1.0, 0.0], {"apple": 1.0})
 
     def test_dimension_mismatch_and_nonfinite_values(self):
         with self.assertRaises(ValueError):
@@ -31,6 +43,12 @@ class SearchIndexTests(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0].index, 0)
         self.assertGreater(results[0].score, 0)
+
+    def test_tfidf_vectors_store_only_present_terms(self):
+        index = SearchIndex(["apple banana", "apple", "ocean"])
+        self.assertEqual(index._vectors[0].keys(), {"apple", "banana"})
+        self.assertLess(len(index._vectors[0]), len(index._vocabulary))
+        self.assertEqual(index._vectorize(Counter({"unknown": 1})), {})
 
     def test_case_punctuation_and_ties(self):
         index = SearchIndex(["APPLE!", "apple", "pear"])

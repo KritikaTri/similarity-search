@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "similarity-search"
 version = "0.1.0"
-description = "A lightweight cosine similarity and TF-IDF text search library"
+description = "A Python search system with cosine similarity, TF-IDF, semantic retrieval, HNSW, hybrid ranking, and reranking"
 readme = "README.md"
 requires-python = ">=3.10"
 

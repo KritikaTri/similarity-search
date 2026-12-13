@@ -42,10 +42,24 @@ flowchart LR
     Rerank -->|ranked results| Results([Search results])
 ```
 
+## Results
+
+Measured on the 36-document, 18-query evaluation dataset at `k=5`, averaged over three warmed runs. Query latency includes embedding time but excludes model and index setup.
+
+| Method | MRR@5 | Recall@5 | nDCG@5 | Latency (ms/query) |
+| --- | ---: | ---: | ---: | ---: |
+| TF-IDF | 0.719 | 0.833 | 0.747 | 1.23 |
+| Semantic | 0.815 | 1.000 | 0.862 | 14.30 |
+| ANN (HNSW) | 0.815 | 1.000 | 0.862 | 4.58 |
+| Hybrid (RRF) | 0.796 | 0.889 | 0.820 | 11.21 |
+| Hybrid + rerank | 0.796 | 0.889 | 0.820 | 29.08 |
+
+These are preliminary results on a small corpus; latency is machine- and run-dependent and does not demonstrate large-scale performance.
+
 ## [How It Works](src/similarity_search/__init__.py)
 
 - [Cosine similarity](src/similarity_search/__init__.py) compares vector direction using a normalized dot product; it is the similarity measure used by the vector-based approaches.
-- [TF-IDF search](src/similarity_search/__init__.py) creates weighted word vectors and ranks documents by cosine similarity for exact keyword retrieval.
+- [TF-IDF search](src/similarity_search/__init__.py) stores only present token weights in sparse maps and ranks documents by cosine similarity for exact keyword retrieval.
 - [Semantic search](src/similarity_search/semantic.py) uses Sentence Transformer embeddings so related phrases can match without sharing exact words.
 - [Approximate nearest-neighbor search](src/similarity_search/ann.py) uses an HNSW graph through `hnswlib` to find close embedding vectors without an exhaustive scan.
 - [Vector storage](src/similarity_search/vector_store.py) persists embeddings and metadata in Chroma and supports cosine search and metadata filtering.
